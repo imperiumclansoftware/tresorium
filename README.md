@@ -23,7 +23,7 @@ La base de test s'appelle `tresorium_test`. Si PostgreSQL n'est pas sur cette ma
 
 ## Installation
 
-Image publiée : [`iemperor/tresorium`](https://hub.docker.com/r/iemperor/tresorium), ou `docker build -t iemperor/tresorium:0.1.0 .` depuis ce dépôt.
+Image publiée : [`iemperor/tresorium`](https://hub.docker.com/r/iemperor/tresorium), ou `docker build -t iemperor/tresorium:0.1.1 .` depuis ce dépôt.
 
 ```sh
 cp docker/.env.example docker/.env        # adresse publique et port

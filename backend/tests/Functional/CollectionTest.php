@@ -128,6 +128,25 @@ final class CollectionTest extends ApiTestCase
         self::assertNull(self::at($this->call('GET', "/api/items/$id"), 'location'));
     }
 
+    public function testFindsItemsWithoutPlaceOrSupport(): void
+    {
+        $this->loginManager();
+        $place = self::str($this->call('POST', '/api/locations', ['room' => 'Salon', 'name' => 'Étagère 1'], 201), 'id');
+        $this->item(['kind' => 'video', 'title' => 'Complet', 'locationId' => $place, 'details' => ['support' => 'DVD']]);
+        $this->item(['kind' => 'video', 'title' => 'Film sans support', 'locationId' => $place]);
+        $this->item(['kind' => 'music', 'title' => 'Disque sans support', 'details' => ['support' => '']]);
+        $this->item(['kind' => 'game', 'title' => 'Jeu sans console', 'locationId' => $place]);
+        $this->item(['kind' => 'game', 'title' => 'Jeu avec console', 'locationId' => $place, 'details' => ['platform' => 'Switch']]);
+        $this->item(['kind' => 'book', 'title' => 'Livre à ranger']);
+        $titles = fn (string $query): array => array_column(self::arr($this->call('GET', "/api/items?$query"), 'items'), 'title');
+
+        self::assertSame(['Disque sans support', 'Livre à ranger'], $titles('noLocation=1'));
+        self::assertSame(['Disque sans support', 'Film sans support', 'Jeu sans console'], $titles('noSupport=1'));
+        self::assertSame(['Disque sans support'], $titles('noSupport=1&noLocation=1'));
+        self::assertSame(['Jeu sans console'], $titles('noSupport=1&kind=game'));
+        self::assertSame([], $titles('noSupport=1&kind=book'));
+    }
+
     public function testStatsNeverInventAValue(): void
     {
         $this->loginManager();

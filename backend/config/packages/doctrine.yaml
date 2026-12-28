@@ -13,6 +13,9 @@ doctrine:
                 is_bundle: false
                 dir: '%kernel.project_dir%/src/Entity'
                 prefix: 'App\Entity'
+        dql:
+            string_functions:
+                JSON_TEXT: App\Support\JsonText
 
 when@prod:
     doctrine:

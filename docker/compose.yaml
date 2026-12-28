@@ -48,7 +48,7 @@ x-postgres: &postgres
     start_period: 60s
 
 x-app: &app
-  image: ${TRESORIUM_IMAGE:-iemperor/tresorium}:${TRESORIUM_VERSION:-0.1.0}
+  image: ${TRESORIUM_IMAGE:-iemperor/tresorium}:${TRESORIUM_VERSION:-0.1.1}
   restart: unless-stopped
   environment: &env
     # APP_SECRET et la connexion à la base sont générés au premier lancement dans /data/.env.prod.local.

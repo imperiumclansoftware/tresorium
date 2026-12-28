@@ -7,6 +7,7 @@ namespace App\Repository;
 use App\Dto\DuplicateQuery;
 use App\Dto\ItemQuery;
 use App\Entity\Item;
+use App\Enum\ItemKind;
 use App\Support\Barcode;
 use App\Support\Text;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -37,6 +38,13 @@ class ItemRepository extends ServiceEntityRepository
         }
         if (null !== $query->location) {
             $qb->andWhere('i.location = :location')->setParameter('location', Uuid::fromString($query->location), UuidType::NAME);
+        }
+        if ($query->noLocation) {
+            $qb->andWhere('i.location IS NULL');
+        }
+        if ($query->noSupport) {
+            $qb->andWhere("((i.kind IN (:withSupport) AND COALESCE(JSON_TEXT(i.details, 'support'), '') = '') OR (i.kind = :withPlatform AND COALESCE(JSON_TEXT(i.details, 'platform'), '') = ''))")
+                ->setParameter('withSupport', [ItemKind::Video, ItemKind::Music])->setParameter('withPlatform', ItemKind::Game);
         }
         if (null !== $query->series) {
             $qb->andWhere('i.series = :series')->setParameter('series', Uuid::fromString($query->series), UuidType::NAME);

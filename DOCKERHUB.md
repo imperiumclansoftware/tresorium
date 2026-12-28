@@ -8,7 +8,8 @@ Une seule image : interface Angular + API Symfony 8 (PHP 8.4, FrankenPHP). Base 
 
 | Tag | Contenu |
 | --- | --- |
-| `0.1.0`, `latest` | Première version |
+| `0.1.1`, `latest` | Filtres « Sans rangement » et « Sans support » (ou « Sans console ») dans la collection et les souhaits |
+| `0.1.0` | Première version |
 
 ## Installer avec Docker Compose
 
@@ -19,7 +20,7 @@ Il faut Docker et un reverse proxy HTTPS devant le port publié (la connexion et
 ```yaml
 services:
   tresorium:
-    image: iemperor/tresorium:0.1.0
+    image: iemperor/tresorium:0.1.1
     restart: unless-stopped
     ports:
       # Port local vers lequel votre reverse proxy HTTPS relaie (127.0.0.1 : pas exposé directement).

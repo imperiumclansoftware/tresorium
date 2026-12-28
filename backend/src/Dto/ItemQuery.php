@@ -23,6 +23,10 @@ final readonly class ItemQuery
         #[Assert\Uuid]
         public ?string $series = null,
         public bool $lent = false,
+        /** Objets sans rangement. */
+        public bool $noLocation = false,
+        /** Films et disques sans support, jeux sans console. */
+        public bool $noSupport = false,
         #[Assert\Choice(choices: ['title', 'recent', 'value', 'year'])]
         public string $sort = 'title',
         #[Assert\Range(min: 1, max: 10000)]
