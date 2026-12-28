@@ -1,0 +1,46 @@
+framework:
+    secret: '%env(APP_SECRET)%'
+    http_method_override: false
+    trusted_proxies: '%env(default::TRUSTED_PROXIES)%'
+    trusted_headers: ['x-forwarded-for', 'x-forwarded-proto', 'x-forwarded-port']
+
+    rate_limiter:
+        # Formulaire d'installation (premier administrateur) : essais de code limités par adresse IP.
+        setup:
+            policy: fixed_window
+            limit: 10
+            interval: '15 minutes'
+        # Recherches en ligne, par membre : ménage les services publics interrogés (BnF, MusicBrainz…).
+        lookup:
+            policy: sliding_window
+            limit: 60
+            interval: '1 minute'
+
+    # Sources de fiches et couvertures : adresses internes refusées (NoPrivateNetworkHttpClient dans services.yaml).
+    http_client:
+        default_options:
+            timeout: 8
+            max_duration: 15
+            # MusicBrainz répond souvent « occupé » : un second essai, une seconde plus tard.
+            retry_failed: { max_retries: 1, delay: 1000 }
+            headers: { 'User-Agent': '%app.user_agent%' }
+
+    session:
+        cookie_httponly: true
+        cookie_secure: auto
+        cookie_samesite: lax
+
+when@prod:
+    framework:
+        session:
+            # Préfixe __Host- : Secure, Path=/, pas de Domain → non injectable depuis un sous-domaine.
+            name: '__Host-SID'
+            cookie_secure: true
+
+when@test:
+    framework:
+        test: true
+        rate_limiter:
+            setup: { policy: fixed_window, limit: 3, interval: '15 minutes' }
+        session:
+            storage_factory_id: session.storage.factory.mock_file

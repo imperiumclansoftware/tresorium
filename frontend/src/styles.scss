@@ -1,0 +1,197 @@
+/* Thème Trésorium : bleu pétrole et ambre. Une couleur par famille d'objets (--kind-*). Contrastes texte ≥ 4,5:1. */
+:root {
+  --app-font-title: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --app-nav-height: 3.75rem;
+  --kind-video: #34508f;
+  --kind-comic: #b3402f;
+  --kind-book: #6b4f2c;
+  --kind-game: #5c3d94;
+  --kind-music: #a23064;
+  --kind-lego: #946200;
+  --kind-statue: #2c6b4a;
+}
+
+[data-ui-theme='light'] {
+  --ui-color-bg: #f2f5f4;
+  --ui-color-surface: #ffffff;
+  --ui-color-surface-sunken: #e6ecea;
+  --ui-color-primary: #0d5c63;
+  --ui-color-primary-hover: #0a484e;
+  --ui-color-primary-subtle: #d9eceb;
+  --ui-color-primary-text: #0a4a50;
+  --ui-color-on-primary: #ffffff;
+  --ui-color-focus-ring: #0d5c63;
+  --app-shelf: #c9d3d0;
+}
+
+[data-ui-theme='dark'] {
+  --ui-color-bg: #0f1718;
+  --ui-color-surface: #172223;
+  --ui-color-surface-raised: #1f2d2e;
+  --ui-color-surface-sunken: #0b1112;
+  --ui-color-border: #2b3b3c;
+  --ui-color-border-strong: #3e5253;
+  --ui-color-primary: #1b7c84;
+  --ui-color-primary-hover: #166a71;
+  --ui-color-primary-subtle: rgb(110 200 205 / 0.16);
+  --ui-color-primary-text: #8fd6da;
+  --ui-color-on-primary: #ffffff;
+  --ui-color-focus-ring: #8fd6da;
+  --app-shelf: #35484a;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  min-height: 100dvh;
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--app-font-title);
+  font-variant-numeric: lining-nums;
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(1.6rem, 1.3rem + 1.4vw, 2.2rem);
+}
+
+h2 {
+  font-size: 1.3rem;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--ui-color-primary-text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ui-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.page {
+  display: grid;
+  gap: var(--ui-space-5);
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-3);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+
+.stack {
+  display: grid;
+  gap: var(--ui-space-4);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.muted {
+  color: var(--ui-color-text-muted);
+}
+
+.small {
+  font-size: var(--ui-font-size-sm);
+}
+
+.num {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.panel {
+  padding: var(--ui-space-4);
+  background: var(--ui-color-surface);
+  border: 1px solid var(--ui-color-border);
+  border-radius: var(--ui-radius-lg);
+}
+
+.fields {
+  display: grid;
+  gap: var(--ui-space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  align-items: end;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Rangée d'indicateurs (app-stat). */
+.stats {
+  display: grid;
+  gap: var(--ui-space-3);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+}
+
+.intro {
+  max-width: 70ch;
+  color: var(--ui-color-text-muted);
+}
+
+.tip {
+  padding: var(--ui-space-3) var(--ui-space-4);
+  background: var(--ui-color-primary-subtle);
+  border-radius: var(--ui-radius-md);
+}
+
+/* Grille de vignettes : chaque objet est posé sur une étagère (trait bas de app-item-tile). */
+.shelf {
+  display: grid;
+  gap: var(--ui-space-5) 0;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  align-items: stretch;
+}
+
+.two-cols {
+  display: grid;
+  gap: var(--ui-space-5);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  align-items: start;
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--ui-space-3);
+  padding: var(--ui-space-8) var(--ui-space-4);
+  text-align: center;
+  border: 1px dashed var(--ui-color-border-strong);
+  border-radius: var(--ui-radius-lg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

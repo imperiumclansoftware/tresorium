@@ -1,0 +1,110 @@
+<div class="page">
+  @if (resource.error(); as error) {
+    <ui-alert tone="danger" [autoHide]="false">{{ message(error) }}</ui-alert>
+  }
+  @if (item(); as i) {
+    <div class="layout">
+      <div class="visual stack">
+        <app-cover class="big" size="full" [kind]="i.kind" [title]="i.title" [photoId]="shown()" [alt]="'Photo de ' + i.title" />
+        @if (i.photos.length > 1) {
+          <ul class="thumbs">
+            @for (photo of i.photos; track photo; let n = $index) {
+              <li>
+                <button type="button" [attr.aria-pressed]="photo === shown()" [attr.aria-label]="'Photo ' + (n + 1)" (click)="shown.set(photo)"><img [src]="'api/photos/' + photo + '/thumb'" alt="" /></button>
+              </li>
+            }
+          </ul>
+        }
+        @if (auth.canEdit()) {
+          <div class="row center">
+            @if (i.kind !== 'statue') {
+              <button type="button" uiButton size="sm" variant="outline" icon="search" [disabled]="pending()" (click)="picking.set(true)">Chercher une couverture</button>
+            }
+            <button type="button" uiButton size="sm" variant="outline" icon="camera" [disabled]="pending()" (click)="file.click()">Ajouter une photo</button>
+            <input #file type="file" accept="image/*" hidden (change)="addPhoto(i, $event)" />
+            @if (shown(); as photo) {
+              @if (photo !== i.coverId) {
+                <button type="button" uiIconButton icon="star" size="sm" label="Utiliser comme couverture" [disabled]="pending()" (click)="makeCover(photo)"></button>
+              }
+              <button type="button" uiIconButton icon="trash-2" size="sm" label="Supprimer cette photo" [disabled]="pending()" (click)="removePhoto(photo)"></button>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="stack">
+        <header>
+          <p class="small muted">{{ info().label }}</p>
+          <h1>{{ i.title }}</h1>
+          @if (i.seriesName) {
+            <p><a routerLink="/collection" [queryParams]="{ serie: i.seriesId }">{{ i.seriesName }}</a>@if (i.volume !== null) {, tome {{ i.volume }}}</p>
+          }
+          <div class="row tags">
+            @if (i.status === 'wished') { <ui-badge>Souhaité</ui-badge> }
+            @if (i.loan; as loan) { <ui-badge [tone]="loan.late ? 'danger' : 'warning'">{{ loan.late ? 'Retour en retard' : 'Prêté' }}</ui-badge> }
+          </div>
+        </header>
+
+        @if (auth.canEdit()) {
+          <div class="row">
+            @if (i.status === 'wished') {
+              <button type="button" uiButton icon="check" [loading]="pending()" (click)="acquire(i)">Je l’ai maintenant</button>
+            } @else if (!i.loan) {
+              <button type="button" uiButton icon="handshake" (click)="lending.set(true)">Prêter</button>
+            }
+            <a uiButton variant="outline" icon="pencil" [routerLink]="['/objet', i.id, 'modifier']">Modifier</a>
+            @if (confirming()) {
+              <button type="button" uiButton variant="danger" [loading]="pending()" (click)="remove(i)">Supprimer définitivement</button>
+              <button type="button" uiButton variant="ghost" (click)="confirming.set(false)">Annuler</button>
+            } @else {
+              <button type="button" uiIconButton icon="trash-2" label="Supprimer" (click)="confirming.set(true)"></button>
+            }
+          </div>
+        }
+
+        @if (i.loan; as loan) {
+          <div class="tip row">
+            <p>Prêté à <strong>{{ loan.borrower }}</strong> le {{ date(loan.lentOn) }}@if (loan.dueOn) {, retour prévu le {{ date(loan.dueOn) }}}.</p>
+            @if (auth.canEdit()) { <button type="button" uiButton size="sm" icon="undo-2" [loading]="pending()" (click)="giveBack(loan.id)">Rendu</button> }
+          </div>
+        }
+
+        @if (i.kind === 'lego' && (auth.canEdit() || i.build)) {
+          @if (auth.canEdit()) {
+            <ui-select class="build" label="Construction" [options]="buildOptions" [value]="i.build ?? ''" [disabled]="pending()" (selectionChange)="build(i, $event?.value ?? '')" />
+          } @else {
+            <p>Construction : <strong>{{ i.build }}</strong></p>
+          }
+        }
+
+        @if (i.description) { <p class="prose">{{ i.description }}</p> }
+
+        <div class="two-cols">
+          @if (facts().length) {
+            <section>
+              <h2>Description</h2>
+              <dl>@for (f of facts(); track f.label) { <div><dt>{{ f.label }}</dt><dd>{{ f.value }}</dd></div> }</dl>
+            </section>
+          }
+          @if (ownership().length) {
+            <section>
+              <h2>Dans le foyer</h2>
+              <dl>@for (f of ownership(); track f.label) { <div><dt>{{ f.label }}</dt><dd>{{ f.value }}</dd></div> }</dl>
+            </section>
+          }
+        </div>
+        @if (i.notes) { <section><h2>Notes</h2><p class="prose">{{ i.notes }}</p></section> }
+        @if (past().length) {
+          <section>
+            <h2>Prêts passés</h2>
+            <dl>@for (l of past(); track l.id) { <div><dt>{{ l.borrower }}</dt><dd>{{ date(l.lentOn) }} au {{ date(l.returnedOn ?? l.lentOn) }}</dd></div> }</dl>
+          </section>
+        }
+      </div>
+    </div>
+    <ui-dialog size="lg" [title]="'Chercher une couverture'" [open]="picking()" (closed)="picking.set(false)">
+      @if (picking()) { <app-cover-picker [kind]="i.kind" [title]="coverQuery(i)" (picked)="useCover(i, $event)" /> }
+    </ui-dialog>
+    <app-loan-dialog [item]="i" [open]="lending()" (done)="lent($event)" />
+  }
+</div>

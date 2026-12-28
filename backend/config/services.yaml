@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=../vendor/symfony/dependency-injection/Loader/schema/services.schema.json
+
+# This file is the entry point to configure your own services.
+# Files in the packages/ subdirectory configure your dependencies.
+# See also https://symfony.com/doc/current/service_container/import.html
+
+# Put parameters here that don't need to change on each machine where the app is deployed
+# https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
+parameters:
+    # Empreinte du code d'installation (premier administrateur), régénérée à chaque démarrage tant qu'aucun compte n'existe.
+    app.setup_code_file: '%env(default:app.setup_code_file_default:TRESORIUM_SETUP_CODE_FILE)%'
+    app.setup_code_file_default: '%kernel.project_dir%/var/setup-code'
+    # Photos : hors de public/, servies par PhotoController après authentification.
+    app.photo_dir: '%env(default:app.photo_dir_default:TRESORIUM_PHOTO_DIR)%'
+    app.photo_dir_default: '%kernel.project_dir%/var/photos/%kernel.environment%'
+    # Nom envoyé aux sources en ligne ; MusicBrainz demande d'y ajouter un moyen de contact.
+    app.user_agent: '%env(default:app.user_agent_default:TRESORIUM_USER_AGENT)%'
+    app.user_agent_default: 'CollectionApp/0.1'
+
+services:
+    # default configuration for services in *this* file
+    _defaults:
+        autowire: true      # Automatically injects dependencies in your services.
+        autoconfigure: true # Automatically registers your services as commands, event subscribers, etc.
+
+    # makes classes in src/ available to be used as services
+    # this creates a service per class whose id is the fully-qualified class name
+    App\:
+        resource: '../src/'
+
+    # add more service definitions when explicit configuration is needed
+    # please note that last definitions always *replace* previous ones
+
+    app.lookup_client:
+        class: Symfony\Component\HttpClient\NoPrivateNetworkHttpClient
+        arguments: ['@http_client']
+
+    Symfony\Contracts\HttpClient\HttpClientInterface $lookupClient: '@app.lookup_client'

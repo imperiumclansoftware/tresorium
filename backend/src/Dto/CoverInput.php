@@ -1,0 +1,18 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Dto;
+
+use Symfony\Component\Validator\Constraints as Assert;
+
+/** Couverture proposée par une source en ligne. */
+final readonly class CoverInput
+{
+    public function __construct(
+        #[Assert\NotBlank]
+        #[Assert\Length(max: 500)]
+        public string $url,
+    ) {
+    }
+}

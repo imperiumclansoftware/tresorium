@@ -1,0 +1,88 @@
+# Trésorium avec sa base. Aucun secret à fournir :
+#   cp docker/.env.example docker/.env      (adresse publique et port)
+#   docker compose -f docker/compose.yaml --env-file docker/.env up -d
+#   docker compose -f docker/compose.yaml logs tresorium | grep INSTALLATION   (code pour créer le premier compte dans le navigateur)
+name: tresorium
+
+# PostgreSQL sans mot de passe à fournir : au premier lancement, le conteneur génère le mot de passe dans le volume
+# partagé (lu par l'application, en lecture seule) ; à chaque démarrage il le réapplique au compte (socket local),
+# si bien qu'une base déjà initialisée et un mot de passe changé ou perdu ne se contredisent jamais.
+# POSTGRES_PASSWORD, si vous le fournissez, n'est utilisé que pour créer ce fichier (reprise d'une installation).
+x-postgres: &postgres
+  image: postgres:16-alpine
+  restart: unless-stopped
+  entrypoint:
+    - /bin/sh
+    - -c
+    - |
+      set -u
+      f=/run/db-secret/password
+      if [ ! -s "$$f" ]; then
+        if [ -n "$${POSTGRES_PASSWORD:-}" ]; then printf '%s' "$$POSTGRES_PASSWORD" > "$$f.tmp"
+        else head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n' > "$$f.tmp"; fi
+        chmod 644 "$$f.tmp" && mv "$$f.tmp" "$$f"
+      fi
+      unset POSTGRES_PASSWORD
+      export POSTGRES_PASSWORD_FILE="$$f"
+      rm -f /tmp/password-applied
+      docker-entrypoint.sh postgres & pid=$$!
+      trap 'kill -INT "$$pid" 2>/dev/null' INT TERM
+      (
+        until pg_isready -q -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"; do sleep 1; done
+        if printf 'ALTER ROLE :"u" PASSWORD :'"'"'p'"'"';\n' \
+          | psql -q -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -v u="$$POSTGRES_USER" -v p="$$(cat "$$f")"; then
+          touch /tmp/password-applied
+        else
+          echo 'PostgreSQL : impossible de réappliquer le mot de passe partagé.' >&2
+        fi
+      ) &
+      wait "$$pid"; status=$$?
+      if kill -0 "$$pid" 2>/dev/null; then wait "$$pid"; status=$$?; fi
+      exit "$$status"
+  healthcheck:
+    # Prêt = serveur définitif en TCP (pas le serveur temporaire de l'initialisation) et mot de passe appliqué.
+    test: ["CMD-SHELL", "pg_isready -q -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\" && test -f /tmp/password-applied"]
+    interval: 5s
+    timeout: 5s
+    retries: 30
+    start_period: 60s
+
+x-app: &app
+  image: ${TRESORIUM_IMAGE:-iemperor/tresorium}:${TRESORIUM_VERSION:-0.1.0}
+  restart: unless-stopped
+  environment: &env
+    # APP_SECRET et la connexion à la base sont générés au premier lancement dans /data/.env.prod.local.
+    # Une valeur ajoutée ici est prioritaire.
+    DATABASE_HOST: database
+    DATABASE_PASSWORD_FILE: /run/tresorium-db/password
+    DEFAULT_URI: ${TRESORIUM_URL:-http://localhost:8075}
+    TRUSTED_PROXIES: ${TRUSTED_PROXIES:-private_ranges}
+    # Nom envoyé aux sources en ligne. MusicBrainz demande un contact : « Tresorium/0.1 (vous@exemple.fr) ».
+    TRESORIUM_USER_AGENT: ${TRESORIUM_USER_AGENT:-Tresorium/0.1}
+  volumes:
+    - tresorium_data:/data
+    - database_secret:/run/tresorium-db:ro
+
+services:
+  tresorium:
+    <<: *app
+    ports:
+      - "${TRESORIUM_BIND:-127.0.0.1}:${TRESORIUM_PORT:-8075}:80"
+    depends_on:
+      database:
+        condition: service_healthy
+
+  database:
+    <<: *postgres
+    environment:
+      POSTGRES_DB: tresorium
+      POSTGRES_USER: tresorium
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    volumes:
+      - database_data:/var/lib/postgresql/data
+      - database_secret:/run/db-secret
+
+volumes:
+  tresorium_data:
+  database_data:
+  database_secret:

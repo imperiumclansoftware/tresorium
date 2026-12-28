@@ -1,0 +1,13 @@
+# Environnement local : PostgreSQL uniquement. Mots de passe factices (dev).
+name: tresorium-dev
+services:
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: tresorium
+      POSTGRES_USER: tresorium
+      POSTGRES_PASSWORD: tresorium-dev
+    ports: ['5438:5432']
+    volumes: ['db-data:/var/lib/postgresql/data']
+volumes:
+  db-data:

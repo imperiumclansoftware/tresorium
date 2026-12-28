@@ -1,0 +1,49 @@
+{
+	# HTTP seulement : placez un reverse proxy TLS devant (HSTS est posé par l'API en prod).
+	auto_https off
+	admin off
+	frankenphp
+}
+
+:80 {
+	root * /app/public
+	encode zstd br gzip
+
+	# CSP stricte + Trusted Types. Même politique que frontend/tools/preview-server.mjs.
+	# « default » : politique de l'application pour l'URL du service worker (core/trusted-types.ts).
+	header {
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types angular angular#bundler default"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		X-Frame-Options "DENY"
+		-Server
+	}
+
+	@api path /api/*
+	handle @api {
+		request_body {
+			max_size 7MB
+		}
+		php_server
+	}
+
+	# Aucun autre script PHP n'est exécutable.
+	# Dans un « handle » : Caddy évalue « respond » après le « handle » général, qui servirait le fichier.
+	@hidden path *.php *.map
+	handle @hidden {
+		respond 404
+	}
+
+	handle {
+		# Seuls les fichiers au nom haché sont immuables : ngsw-worker.js et ngsw.json doivent être revalidés,
+		# sinon l'application installée ne se mettrait jamais à jour.
+		@hashed path_regexp -[A-Za-z0-9_-]{8}\.(js|css|woff2?|ttf|svg)$
+		@other not path_regexp -[A-Za-z0-9_-]{8}\.(js|css|woff2?|ttf|svg)$
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		header @other Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

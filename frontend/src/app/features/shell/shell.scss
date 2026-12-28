@@ -1,0 +1,222 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-8);
+  min-height: 100dvh;
+  max-width: 90rem;
+  margin-inline: auto;
+  padding: calc(3.5rem + env(safe-area-inset-top)) max(var(--ui-space-4), env(safe-area-inset-right))
+    calc(var(--app-nav-height) + env(safe-area-inset-bottom) + var(--ui-space-5)) max(var(--ui-space-4), env(safe-area-inset-left));
+  outline: none;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  color: var(--ui-color-text);
+  font-family: var(--app-font-title);
+  font-size: 1.25rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.mobile-bar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  padding: env(safe-area-inset-top) var(--ui-space-3) 0;
+  background: var(--ui-color-bg);
+
+  .brand {
+    margin-inline-end: auto;
+  }
+}
+
+nav {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 20;
+  display: flex;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--ui-color-surface);
+  border-top: 1px solid var(--ui-color-border);
+
+  .brand,
+  .desktop {
+    display: none;
+  }
+}
+
+.link {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  height: var(--app-nav-height);
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-font-size-xs);
+  font-weight: 500;
+  text-decoration: none;
+
+  &.active {
+    color: var(--ui-color-primary-text);
+    font-weight: 650;
+  }
+}
+
+.full,
+.account {
+  display: none;
+}
+
+.brand-row .brand {
+  flex: none;
+  white-space: nowrap;
+}
+
+.brand-row {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-2);
+}
+
+.skip {
+  position: fixed;
+  top: -4rem;
+  left: var(--ui-space-3);
+  z-index: 40;
+  padding: var(--ui-space-2) var(--ui-space-4);
+  color: var(--ui-color-on-primary);
+  background: var(--ui-color-primary);
+  border-radius: var(--ui-radius-md);
+
+  &:focus {
+    top: var(--ui-space-3);
+  }
+}
+
+.notice {
+  position: fixed;
+  inset-inline: var(--ui-space-3);
+  bottom: calc(var(--app-nav-height) + env(safe-area-inset-bottom) + var(--ui-space-3));
+  z-index: 30;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+
+  p {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-2);
+    max-width: 34rem;
+    padding: var(--ui-space-2) var(--ui-space-2) var(--ui-space-2) var(--ui-space-4);
+    background: var(--ui-color-surface-raised);
+    border: 1px solid var(--ui-color-border-strong);
+    border-radius: var(--ui-radius-lg);
+    box-shadow: var(--ui-shadow-lg);
+    pointer-events: auto;
+  }
+
+  .success > ui-icon {
+    color: var(--ui-color-success-text);
+  }
+
+  .danger > ui-icon {
+    color: var(--ui-color-danger-text);
+  }
+}
+
+@media (min-width: 60rem) {
+  :host {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+  }
+
+  .mobile-bar {
+    display: none;
+  }
+
+  .full,
+  .account {
+    display: inline;
+  }
+
+  .account {
+    display: flex;
+    margin-top: auto;
+  }
+
+  .account + .account {
+    margin-top: 0;
+  }
+
+  .short,
+  .mobile-only {
+    display: none !important;
+  }
+
+  nav {
+    position: sticky;
+    inset: 0 auto auto 0;
+    flex-direction: column;
+    gap: 2px;
+    height: 100dvh;
+    overflow-y: auto;
+    padding: var(--ui-space-5) var(--ui-space-3);
+    border-top: 0;
+    border-inline-end: 1px solid var(--ui-color-border);
+
+    .brand-row {
+      display: flex;
+      padding: 0 0 var(--ui-space-5);
+
+      .brand {
+        font-size: 1.1rem;
+      }
+    }
+
+    .brand {
+      display: flex;
+    }
+  }
+
+  .link,
+  nav .desktop {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--ui-space-3);
+    height: 2.75rem;
+    padding: 0 var(--ui-space-3);
+    font-size: var(--ui-font-size-md);
+    border-radius: var(--ui-radius-md);
+
+    &:hover {
+      background: var(--ui-color-hover);
+    }
+
+    &.active {
+      background: var(--ui-color-primary-subtle);
+    }
+  }
+
+  main {
+    width: 100%;
+    padding: var(--ui-space-6) var(--ui-space-8);
+  }
+
+  .notice {
+    bottom: var(--ui-space-5);
+  }
+}

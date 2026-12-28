@@ -1,0 +1,123 @@
+<div class="page narrow">
+  <h1>{{ title() }}</h1>
+
+  @if (!id()) {
+    <div class="kinds" role="group" aria-label="Famille">
+      @for (k of kinds; track k.key) {
+        <button type="button" [attr.aria-pressed]="kind() === k.key" [style.--tone]="'var(--kind-' + k.key + ')'" (click)="choose(k.key)"><ui-icon [name]="k.icon" size="1.4rem" />{{ k.label }}</button>
+      }
+    </div>
+    @if (!kind()) {
+      <p class="muted">Choisissez une famille, ou <a routerLink="/scanner">scannez un code-barres</a>.</p>
+    }
+  }
+
+  @if (searchable()) {
+    <form class="search" role="search" (submit)="$event.preventDefault(); search()">
+      <ui-text-field label="Chercher en ligne" type="search" [placeholder]="info().searchHint" [(value)]="query" />
+      <button type="submit" uiButton variant="outline" icon="search" [loading]="searching()">Chercher</button>
+    </form>
+    @if (unavailable().length) { <ui-alert tone="warning" [autoHide]="false">Source indisponible pour le moment : {{ unavailable().join(', ') }}.</ui-alert> }
+    @if (results(); as list) {
+      @if (list.length) {
+        <ul class="results">
+          @for (s of list; track $index) {
+            <li>
+              <button type="button" (click)="use(s)">
+                <app-cover [kind]="s.kind" [title]="s.title" [remoteUrl]="s.coverUrl" />
+                <span>
+                  <strong>{{ s.title }}</strong>
+                  <span class="small">{{ subtitle(s) }}</span>
+                  <span class="small muted">{{ s.year }} {{ s.publisher }} · {{ s.source }}</span>
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="muted" role="status">Aucun résultat. Remplissez la fiche à la main.</p>
+      }
+    }
+  }
+
+  @if (kind()) {
+    @if (others().length) {
+      <ui-alert tone="warning" [autoHide]="false">
+        @for (d of others(); track d.id) {
+          <p>{{ d.status === 'owned' ? 'Déjà dans la collection' : 'Déjà dans les souhaits' }} : <a [routerLink]="['/objet', d.id]">{{ d.title }}</a>@if (d.volume !== null) {, tome {{ d.volume }}}</p>
+        }
+      </ui-alert>
+    }
+    <form class="stack" [formGroup]="form" (ngSubmit)="save(false)">
+      <section class="panel stack">
+        <div class="lead">
+          @if (coverUrl(); as url) {
+            <div class="cover">
+              <app-cover [kind]="kind()!" [title]="form.controls.title.value" [remoteUrl]="url" />
+              <button type="button" uiButton size="sm" variant="ghost" (click)="coverUrl.set(null)">Retirer</button>
+            </div>
+          }
+          <div class="stack">
+            <ui-text-field label="Titre" formControlName="title" required />
+            @if (info().series) {
+              <div class="fields">
+                <ui-text-field label="Série" formControlName="seriesName" />
+                <ui-text-field label="Tome ou numéro" formControlName="volume" />
+              </div>
+            }
+            @if (info().reference; as label) { <ui-text-field [label]="label" formControlName="reference" /> }
+          </div>
+        </div>
+        @if (kind() !== 'statue') {
+          @if (picking()) {
+            <app-cover-picker [kind]="kind()!" [title]="coverTitle()" (picked)="coverUrl.set($event); picking.set(false)" />
+          } @else {
+            <div><button type="button" uiButton size="sm" variant="outline" icon="search" (click)="pickCover()">{{ coverUrl() ? 'Chercher une autre couverture' : 'Chercher une couverture' }}</button></div>
+          }
+        }
+        <div class="fields">
+          <ui-text-field [label]="info().creators" formControlName="creators" />
+          <ui-text-field [label]="info().publisher" formControlName="publisher" />
+          <ui-text-field label="Année" formControlName="year" />
+          <ui-text-field label="Code-barres ou ISBN" formControlName="barcode" />
+        </div>
+      </section>
+
+      <section class="panel stack" [formGroup]="details">
+        <h2>{{ info().label }}</h2>
+        <div class="fields">
+          @for (f of info().fields; track f.key) {
+            @if (f.type === 'choice') {
+              <ui-select [label]="f.label" [options]="choices(f.choices ?? [])" [formControlName]="f.key" />
+            } @else if (f.type !== 'flag') {
+              <ui-text-field [label]="f.unit ? f.label + ' (' + f.unit + ')' : f.label" [formControlName]="f.key" />
+            }
+          }
+        </div>
+        <div class="row flags">
+          @for (f of info().fields; track f.key) { @if (f.type === 'flag') { <ui-checkbox [formControlName]="f.key">{{ f.label }}</ui-checkbox> } }
+        </div>
+      </section>
+
+      <section class="panel stack">
+        <h2>Dans le foyer</h2>
+        <div class="fields">
+          <ui-select label="Statut" [options]="statuses" formControlName="status" />
+          <ui-select label="Rangement" [options]="placeOptions()" formControlName="locationId" />
+          <ui-select label="État" [options]="conditions" formControlName="condition" />
+          <ui-text-field label="Exemplaires" formControlName="quantity" />
+          <ui-text-field label="Prix d’achat (€)" formControlName="price" />
+          <ui-text-field label="Valeur estimée (€)" formControlName="value" />
+          <ui-text-field label="Acheté le" type="date" formControlName="purchasedOn" />
+        </div>
+        <ui-textarea label="Résumé" formControlName="description" [rows]="2" autoResize />
+        <ui-textarea label="Notes" formControlName="notes" [rows]="2" autoResize />
+      </section>
+
+      <div class="row">
+        <button type="submit" uiButton [loading]="pending()">Enregistrer</button>
+        @if (!id()) { <button type="button" uiButton variant="outline" [disabled]="pending()" (click)="save(true)">Enregistrer et ajouter un autre</button> }
+      </div>
+    </form>
+  }
+</div>
